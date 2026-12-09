@@ -72,6 +72,7 @@ export default function CardInspector({
             Cost: {def.auraCost} Aura
             {wisdomNeeds(def.schoolWisdom, def.anyWisdom) && ` · needs ${wisdomNeeds(def.schoolWisdom, def.anyWisdom)}`}
             {def.disbandCost !== undefined && ` · Disband: ${def.disbandCost} Aura`}
+            {def.uses !== undefined && ` · Uses: ${def.uses}`}
           </div>
         )}
         {def.description && <div className="text-xs leading-snug text-white/80">{def.description}</div>}

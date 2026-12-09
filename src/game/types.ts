@@ -46,6 +46,8 @@ export interface CardDef {
   anyWisdom?: number;
   /** Curses only: aura a wizard pays to remove it. */
   disbandCost?: number;
+  /** Artifacts only: how many times it can be used before going to the graveyard. */
+  uses?: number;
   description?: string;
 
   notes?: string;

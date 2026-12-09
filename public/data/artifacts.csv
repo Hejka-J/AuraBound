@@ -1,3 +1,4 @@
-Card Name,Element,Aura Cost,School Wisdom,Any Wisdom,Description,Notes
-Runed Compass,Wind,1,0,0,Your wizards' range is raised by one tier this turn.,Placeholder card
-Cleansing Censer,Aether,2,0,0,Remove one curse from any wizard.,Placeholder card
+﻿Card Name,Aura Cost,Effect,Uses,Notes
+Scrying Stone,0,Look at the top 3 cards of your resource pile and put them back in any order.,1,
+Purifying Charm,2,Remove one curse from any wizard.,1,
+Aura Well,3,Draw 2 cards from your resource pile.,1,

@@ -19,13 +19,15 @@ files in `public/data/`.
 | File | Columns |
 | --- | --- |
 | Wizards | Card Name, Element, School, HP, Range, Evanish Cost (Aura), Attack Name, Attack Damage, Attack Aura Cost, Attack Description, Ability Name, Ability Cost, Ability Aura Cost, School Wisdom, Any Wisdom, Ability Description, Notes |
-| Spells, Artifacts, Realms, Landscapes | Card Name, Element, Aura Cost, School Wisdom, Any Wisdom, Description, Notes |
+| Artifacts | Card Name, Aura Cost, Effect, Uses, Notes |
+| Spells, Realms, Landscapes | Card Name, Element, Aura Cost, School Wisdom, Any Wisdom, Effect, Notes |
 | Curses | same, plus Disband Cost |
 | Player 1 / Player 2 deck | Card Name, Copies |
 
 Deck lists hold main cards and resources together. Resource names are `Aura`,
 `Colorless Wisdom`, or a school plus `Wisdom` (e.g. `Hexcraft Wisdom`).
-Column headers match regardless of case or spacing.
+Column headers match regardless of case or spacing. Rules text may be headed
+`Effect` or `Description`. Only Card Name is required; missing columns are left blank.
 
 ## Where things live
 

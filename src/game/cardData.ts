@@ -35,7 +35,12 @@ export const SOURCES: { id: SourceId; label: string; sample: string; columns: st
     sample: "/data/curses.csv",
     columns: specialColumns("Disband Cost"),
   },
-  { id: "Artifact", label: "Artifacts", sample: "/data/artifacts.csv", columns: specialColumns() },
+  {
+    id: "Artifact",
+    label: "Artifacts",
+    sample: "/data/artifacts.csv",
+    columns: "Card Name, Aura Cost, Effect, Uses, Notes",
+  },
   { id: "Realm", label: "Realms", sample: "/data/realms.csv", columns: specialColumns() },
   { id: "Landscape", label: "Landscapes", sample: "/data/landscapes.csv", columns: specialColumns() },
   { id: "deck-p1", label: "Player 1 deck", sample: "/data/deck-p1.csv", columns: "Card Name, Copies" },
@@ -43,7 +48,7 @@ export const SOURCES: { id: SourceId; label: string; sample: string; columns: st
 ];
 
 function specialColumns(extra?: string) {
-  return ["Card Name", "Element", "Aura Cost", extra, "School Wisdom", "Any Wisdom", "Description", "Notes"]
+  return ["Card Name", "Element", "Aura Cost", extra, "School Wisdom", "Any Wisdom", "Effect", "Notes"]
     .filter(Boolean)
     .join(", ");
 }
@@ -172,7 +177,9 @@ export function parseCardFile(type: MainCardType, text: string): ParseResult {
       card.auraCost = num(r.auracost);
       card.schoolWisdom = num(r.schoolwisdom);
       card.anyWisdom = num(r.anywisdom);
-      card.description = r.description || undefined;
+      // Sheets call the rules text "Effect" or "Description"; accept either.
+      card.description = r.effect || r.description || undefined;
+      if (type === "Artifact") card.uses = num(r.uses);
       if (type === "Curse") card.disbandCost = num(r.disbandcost);
     }
     cards.push(card);
