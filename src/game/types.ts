@@ -67,6 +67,14 @@ export interface CardInstance {
   owner: PlayerId;
   /** Placed face down during setup, until both players flip. */
   faceDown?: boolean;
+
+  // Wizards in play only. These travel with the wizard when it moves.
+  /** Aura and wisdom cards attached to this wizard. */
+  attached?: CardInstance[];
+  /** Damage taken; current HP is the card's HP minus this. */
+  damage?: number;
+  /** The turn number this wizard last Evanished on. */
+  evanishedOnTurn?: number;
 }
 
 /** A board slot holds at most one card. */

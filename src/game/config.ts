@@ -29,6 +29,9 @@ export const RULES = {
   firstPlayerSkipsFirstDraw: true,
   firstPlayerCannotAttackTurnOne: true,
 
+  // Range tiers, lowest to highest. 0 = Blinded: can't attack or move, can still cast.
+  rangeTiers: [0, 1, 3, 5],
+
   // Winning
   defeatsToWin: 5,
 } as const;
@@ -45,4 +48,6 @@ export const OPEN_DECISIONS = {
   emptyPileDraw: "skip" as const,
   /** Show a "pass the device" screen between turns so hands stay private. */
   handoffScreen: true,
+  /** Can each wizard Evanish only once per turn? (false = as often as its aura allows) */
+  evanishOncePerTurn: false,
 };

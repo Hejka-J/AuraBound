@@ -5,6 +5,11 @@ import type { Dispatch } from "react";
 import type { GameAction } from "@/game/engine";
 import type { CardDef, GameState, PlayerId } from "@/game/types";
 
+/** How a slot lights up for the selected wizard. */
+export type Highlight =
+  | { kind: "move"; ok: boolean; cost: number; reason?: string }
+  | { kind: "attack" };
+
 interface GameContextValue {
   state: GameState;
   defs: Map<string, CardDef>;
@@ -13,6 +18,11 @@ interface GameContextValue {
   viewer: PlayerId | null;
   /** Show a card in the inspector panel (null clears it). */
   inspect: (instanceId: string | null) => void;
+  /** The wizard whose range is shown, if any. */
+  selected: string | null;
+  select: (instanceId: string | null) => void;
+  /** Slot highlights for the selected wizard, keyed by zoneKey(). */
+  highlights: Map<string, Highlight>;
 }
 
 export const GameContext = createContext<GameContextValue | null>(null);

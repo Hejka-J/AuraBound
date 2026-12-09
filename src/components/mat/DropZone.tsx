@@ -39,8 +39,7 @@ export default function DropZone({
   const dragged = active?.data.current as DragData | undefined;
   if (dragged) {
     const found = findCard(state, dragged.instanceId);
-    const def = found && defs.get(found.card.cardId);
-    const ok = !!found && !!def && canDrop(state, def, found.card, target);
+    const ok = !!found && canDrop(state, defs, found.card, target);
     dropState = ok ? (isOver ? "over" : "valid") : "invalid";
   }
 

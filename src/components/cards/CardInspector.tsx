@@ -1,3 +1,7 @@
+import { useGame } from "@/components/mat/GameContext";
+import { SCHOOL_EMBLEMS } from "@/game/constants";
+import { findCard } from "@/game/engine";
+import { attachedAura, effectiveRange, evanishCost, wisdomCounts } from "@/game/range";
 import type { CardDef, CardInstance } from "@/game/types";
 import { cardIcon, frameColor } from "./CardView";
 
@@ -37,6 +41,7 @@ export default function CardInspector({
       </div>
 
       <div className="space-y-2 px-3 py-2.5">
+        {def.type === "Wizard" && <InPlayStatus def={def} card={card} />}
         {def.type === "Wizard" && (
           <div className="flex flex-wrap gap-1.5 text-xs">
             <Stat label="HP" value={def.hp} tone="text-rose-200" />
@@ -99,5 +104,37 @@ function Stat({ label, value, tone }: { label: string; value?: string | number; 
       <span className="text-white/50">{label} </span>
       <span className={`font-bold ${tone}`}>{value}</span>
     </span>
+  );
+}
+
+/** Live numbers for a wizard on the table: current HP and what's attached. */
+function InPlayStatus({ def, card }: { def: CardDef; card: CardInstance }) {
+  const { state, defs } = useGame();
+  const zone = findCard(state, card.instanceId)?.at.zone;
+  if (zone !== "front" && zone !== "bench") return null;
+  const hp = (def.hp ?? 0) - (card.damage ?? 0);
+  const aura = attachedAura(card, defs).length;
+  const wisdom = Object.entries(wisdomCounts(card, defs));
+  return (
+    <div className="rounded-lg bg-white/5 px-2 py-1.5 text-xs" data-testid="in-play-status">
+      <div className="mb-1 text-[10px] uppercase tracking-wider text-white/50">In play</div>
+      <div className="flex flex-wrap gap-x-3 gap-y-1">
+        <span className={hp < (def.hp ?? 0) ? "font-semibold text-rose-300" : "text-rose-200"}>
+          HP {hp}/{def.hp}
+        </span>
+        <span className="text-amber-200">◉ {aura} aura</span>
+        <span className="text-sky-200">Range {effectiveRange(def, card)}</span>
+        <span className="text-violet-200">Evanish {evanishCost(def, card)}</span>
+      </div>
+      <div className="mt-1 text-indigo-200">
+        {wisdom.length === 0
+          ? "No wisdom"
+          : wisdom
+              .map(([school, n]) =>
+                `${school === "Colorless" ? "❖" : SCHOOL_EMBLEMS[school as keyof typeof SCHOOL_EMBLEMS]} ${n} ${school}`,
+              )
+              .join(" · ")}
+      </div>
+    </div>
   );
 }

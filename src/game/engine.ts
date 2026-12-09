@@ -1,5 +1,7 @@
 import { isResource } from "./cardData";
 import { OPEN_DECISIONS, RULES } from "./config";
+import { checkEvanish } from "./range";
+import type { BoardRef } from "./range";
 import type {
   CardDef,
   CardInstance,
@@ -23,7 +25,8 @@ export type GameAction =
   | { type: "SETUP_READY"; player: PlayerId }
   | { type: "DRAW"; player: PlayerId; pile: PileZone }
   | { type: "SHUFFLE"; player: PlayerId; pile: PileZone; seed: number }
-  | { type: "MOVE"; instanceId: string; to: ZoneRef }
+  /** Any drag or click that moves a card. `seed` shuffles spent aura back into the pile. */
+  | { type: "MOVE"; instanceId: string; to: ZoneRef; seed: number }
   | { type: "END_TURN" };
 
 type Defs = Map<string, CardDef>;
@@ -288,45 +291,97 @@ export function canDrag(state: GameState, card: CardInstance): boolean {
   const at = findCard(state, card.instanceId)?.at;
   if (!at) return false;
   if (state.phase === "setup") return at.zone === "hand" || at.zone === "front";
+  if (at.zone === "graveyard") {
+    const gy = state.players[at.player].graveyard;
+    return gy[gy.length - 1]?.instanceId === card.instanceId;
+  }
   return at.zone !== "mainDeck" && at.zone !== "resourcePile";
 }
 
+/** What dropping a card somewhere would do, and whether it's allowed. */
+export type MoveKind =
+  | "setup-place" // setup: put a wizard face down on the front line
+  | "setup-return" // setup: take a face-down wizard back
+  | "play-wizard" // hand → empty front/bench slot, free
+  | "attach" // aura or wisdom from hand → one of your wizards
+  | "evanish" // wizard → another of your slots, paying aura
+  | "play-field" // realm/landscape from hand → center row
+  | "discard" // any of your cards → your graveyard
+  | "to-hand" // from your graveyard back to hand (for card effects)
+  | "to-resource-pile"; // aura/wisdom from hand → bottom of your resource pile
+
+export interface MoveCheck {
+  kind?: MoveKind;
+  ok: boolean;
+  /** Why not, in plain words. */
+  reason?: string;
+  /** Aura this move costs (Evanish). */
+  cost?: number;
+}
+
+const NO = (reason?: string): MoveCheck => ({ ok: false, reason });
+const isBoard = (z: ZoneRef): z is BoardRef => z.zone === "front" || z.zone === "bench";
+
 /**
- * Can this card be dropped here? Used both to accept a drop and to
- * light up valid targets while a card is being dragged.
+ * Decides what dropping `card` on `to` means. Used to accept a drop, to
+ * light up valid targets while dragging, and to explain why a move fails.
  */
-export function canDrop(state: GameState, def: CardDef, card: CardInstance, to: ZoneRef): boolean {
-  if (!canDrag(state, card)) return false;
+export function checkMove(state: GameState, defs: Defs, card: CardInstance, to: ZoneRef): MoveCheck {
+  const def = defs.get(card.cardId);
+  if (!def || !canDrag(state, card)) return NO();
   const from = findCard(state, card.instanceId)?.at;
-  if (!from || sameZone(from, to)) return false;
+  if (!from || sameZone(from, to)) return NO();
+  const occupant = slotContents(state, to);
 
   // Setup: only wizards, only onto your own front line, at most 3.
   if (state.phase === "setup") {
-    if (to.zone === "hand") return to.player === card.owner;
-    if (to.zone !== "front" || to.player !== card.owner || def.type !== "Wizard") return false;
-    if (slotContents(state, to)) return false;
+    if (to.zone === "hand") return to.player === card.owner ? { kind: "setup-return", ok: true } : NO();
+    if (to.zone !== "front" || to.player !== card.owner || def.type !== "Wizard" || occupant) return NO();
     const adding = from.zone === "hand" ? 1 : 0;
-    return countFront(state, card.owner) + adding <= RULES.maxStartingWizards;
+    return countFront(state, card.owner) + adding <= RULES.maxStartingWizards
+      ? { kind: "setup-place", ok: true }
+      : NO(`At most ${RULES.maxStartingWizards} starting wizards.`);
+  }
+
+  if (isBoard(to)) {
+    if (to.player !== card.owner) return NO("That's your opponent's side.");
+    // Aura or wisdom from hand onto one of your wizards.
+    if (isResource(def)) {
+      if (from.zone !== "hand") return NO();
+      return occupant && defs.get(occupant.cardId)?.type === "Wizard"
+        ? { kind: "attach", ok: true }
+        : NO("Drop aura or wisdom onto one of your wizards.");
+    }
+    if (def.type !== "Wizard") return NO("Only wizards go in front and bench slots.");
+    if (from.zone === "hand") return occupant ? NO("That slot is taken.") : { kind: "play-wizard", ok: true };
+    if (isBoard(from)) {
+      const check = checkEvanish(state, defs, card, from, to);
+      return { kind: "evanish", ok: check.ok, reason: check.reason, cost: check.cost };
+    }
+    return NO();
   }
 
   switch (to.zone) {
-    case "front":
-    case "bench":
-      // Wizards only, on your own side, into an empty slot. Playing one costs nothing.
-      return def.type === "Wizard" && to.player === card.owner && !slotContents(state, to);
     case "center":
-      if (slotContents(state, to)) return false;
-      return to.slot === "realm" ? def.type === "Realm" : def.type === "Landscape";
-    case "hand":
+      if (from.zone !== "hand" || occupant) return NO();
+      return (to.slot === "realm" ? def.type === "Realm" : def.type === "Landscape")
+        ? { kind: "play-field", ok: true }
+        : NO();
     case "graveyard":
-      // Cards always return to their owner's hand or graveyard.
-      return to.player === card.owner;
+      return to.player === card.owner ? { kind: "discard", ok: true } : NO();
+    case "hand":
+      return to.player === card.owner && from.zone === "graveyard" ? { kind: "to-hand", ok: true } : NO();
     case "resourcePile":
-      // Spent aura and wisdom can go back under the resource pile.
-      return to.player === card.owner && isResource(def);
-    case "mainDeck":
-      return false;
+      return to.player === card.owner && isResource(def) && from.zone === "hand"
+        ? { kind: "to-resource-pile", ok: true }
+        : NO();
+    default:
+      return NO();
   }
+}
+
+export function canDrop(state: GameState, defs: Defs, card: CardInstance, to: ZoneRef): boolean {
+  return checkMove(state, defs, card, to).ok;
 }
 
 /* ----------------------------- Reducer ----------------------------- */
@@ -340,6 +395,40 @@ function removeFrom(state: GameState, at: ZoneRef, instanceId: string) {
   }
 }
 
+/** Spent aura goes back to its owner's resource pile: shuffled in, or to the bottom (config). */
+function returnAura(state: GameState, owner: PlayerId, aura: CardInstance[], seed: number) {
+  const p = state.players[owner];
+  p.resourcePile = OPEN_DECISIONS.spentAuraToBottom
+    ? [...p.resourcePile, ...aura]
+    : shuffle([...p.resourcePile, ...aura], seed);
+}
+
+/** Removes `n` aura from a wizard and returns it to its owner's resource pile. */
+function spendAura(state: GameState, defs: Defs, wizard: CardInstance, n: number, seed: number) {
+  const spent: CardInstance[] = [];
+  wizard.attached = (wizard.attached ?? []).filter((c) => {
+    if (spent.length < n && defs.get(c.cardId)?.type === "Aura") {
+      spent.push(c);
+      return false;
+    }
+    return true;
+  });
+  returnAura(state, wizard.owner, spent, seed);
+}
+
+/**
+ * A wizard leaving play: its attached aura returns to the resource pile,
+ * its wisdom and the wizard itself go to the graveyard.
+ */
+function leavePlay(state: GameState, defs: Defs, wizard: CardInstance, seed: number): CardInstance {
+  const attached = wizard.attached ?? [];
+  const aura = attached.filter((c) => defs.get(c.cardId)?.type === "Aura");
+  const wisdom = attached.filter((c) => defs.get(c.cardId)?.type !== "Aura");
+  returnAura(state, wizard.owner, aura, seed);
+  state.players[wizard.owner].graveyard.push(...wisdom);
+  return { instanceId: wizard.instanceId, cardId: wizard.cardId, owner: wizard.owner };
+}
+
 function placeAt(state: GameState, to: ZoneRef, card: CardInstance) {
   if (to.zone === "front" || to.zone === "bench") state.players[to.player][to.zone][to.index] = card;
   else if (to.zone === "center") state.center[to.slot] = card;
@@ -347,20 +436,38 @@ function placeAt(state: GameState, to: ZoneRef, card: CardInstance) {
   else state.players[to.player][to.zone].push(card); // hand: rightmost · graveyard: on top
 }
 
-function describeMove(state: GameState, def: CardDef, card: CardInstance, from: ZoneRef, to: ZoneRef) {
+function describeMove(
+  state: GameState,
+  defs: Defs,
+  card: CardInstance,
+  from: ZoneRef,
+  to: ZoneRef,
+  check: MoveCheck,
+): string {
   const who = nameOf(state, card.owner);
-  const name = def.name;
-  if (state.phase === "setup") {
-    return to.zone === "hand"
-      ? `${who} takes back a face-down wizard.`
-      : `${who} places a wizard face down.`;
+  const name = defs.get(card.cardId)!.name;
+  const target = slotContents(state, to);
+  switch (check.kind) {
+    case "setup-place":
+      return `${who} places a wizard face down.`;
+    case "setup-return":
+      return `${who} takes back a face-down wizard.`;
+    case "play-wizard":
+    case "play-field":
+      return `${who} plays ${name} to ${zoneLabel(state, to)}.`;
+    case "attach":
+      return `${who} attaches ${name} to ${defs.get(target!.cardId)!.name}.`;
+    case "evanish":
+      return `${who}'s ${name} evanishes from ${zoneLabel(state, from)} to ${zoneLabel(state, to)} (${check.cost ?? 0} aura spent).`;
+    case "discard": {
+      const attached = card.attached?.length ? `, with ${plural(card.attached.length, "attached card")}` : "";
+      return `${who} puts ${name} from ${zoneLabel(state, from)} into the graveyard${attached}.`;
+    }
+    case "to-hand":
+      return `${who} returns ${name} from the graveyard to hand.`;
+    default:
+      return `${who} moves ${name} from ${zoneLabel(state, from)} to ${zoneLabel(state, to)}.`;
   }
-  if (from.zone === "hand" && (to.zone === "front" || to.zone === "bench"))
-    return `${who} plays ${name} to ${zoneLabel(state, to)}.`;
-  if (from.zone === "hand" && to.zone === "center") return `${who} plays ${name} to ${zoneLabel(state, to)}.`;
-  if (to.zone === "graveyard") return `${who} puts ${name} from ${zoneLabel(state, from)} into the graveyard.`;
-  if (to.zone === "hand") return `${who} returns ${name} to hand from ${zoneLabel(state, from)}.`;
-  return `${who} moves ${name} from ${zoneLabel(state, from)} to ${zoneLabel(state, to)}.`;
 }
 
 export function gameReducer(state: GameState, action: GameAction, defs: Defs): GameState {
@@ -403,14 +510,41 @@ export function gameReducer(state: GameState, action: GameAction, defs: Defs): G
 
     case "MOVE": {
       const found = findCard(state, action.instanceId);
-      const def = found && defs.get(found.card.cardId);
-      if (!found || !def || !canDrop(state, def, found.card, action.to)) return state;
+      if (!found) return state;
+      const check = checkMove(state, defs, found.card, action.to);
+      if (!check.ok) return state;
       const next = structuredClone(state);
-      const card = { ...found.card };
-      if (state.phase === "setup") card.faceDown = action.to.zone === "front";
+      const card = structuredClone(found.card);
+      const text = describeMove(state, defs, card, found.at, action.to, check);
+      // Moves that only touch your own cards in your own zones are regular actions;
+      // pulling cards out of play or back from the graveyard is manual (for card effects).
+      const manual =
+        (check.kind === "discard" && found.at.zone !== "hand") || check.kind === "to-hand";
       removeFrom(next, found.at, action.instanceId);
-      placeAt(next, action.to, card);
-      log(next, "action", describeMove(state, def, card, found.at, action.to), card.owner);
+
+      switch (check.kind) {
+        case "setup-place":
+        case "setup-return":
+          card.faceDown = check.kind === "setup-place";
+          placeAt(next, action.to, card);
+          break;
+        case "attach": {
+          const wizard = slotContents(next, action.to)!;
+          wizard.attached = [...(wizard.attached ?? []), card];
+          break;
+        }
+        case "evanish":
+          spendAura(next, defs, card, check.cost ?? 0, action.seed);
+          card.evanishedOnTurn = next.turnNumber;
+          placeAt(next, action.to, card);
+          break;
+        case "discard":
+          placeAt(next, action.to, isBoard(found.at) ? leavePlay(next, defs, card, action.seed) : card);
+          break;
+        default:
+          placeAt(next, action.to, card);
+      }
+      log(next, manual ? "manual" : "action", manual ? `${text} (manual)` : text, card.owner);
       return next;
     }
 

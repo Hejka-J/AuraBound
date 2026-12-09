@@ -18,13 +18,16 @@ import { loadAllData } from "@/game/cardData";
 import type { LoadedData } from "@/game/cardData";
 import { RULES } from "@/game/config";
 import { createEmptyState, currentActor, findCard, gameReducer } from "@/game/engine";
+import { attackLanes, checkEvanish, effectiveRange, inMoveRange, ownSlots } from "@/game/range";
+import type { BoardRef } from "@/game/range";
 import type { GameAction } from "@/game/engine";
 import type { CardDef, CardInstance, GameState, PlayerId, ZoneRef } from "@/game/types";
 import ActionLog from "./ActionLog";
 import CardSlot from "./CardSlot";
 import DefeatedCounter from "./DefeatedCounter";
+import { zoneKey } from "./DropZone";
 import { GameContext, useGame } from "./GameContext";
-import type { DragData } from "./GameContext";
+import type { DragData, Highlight } from "./GameContext";
 import HandoffCurtain from "./HandoffCurtain";
 import HandZone from "./HandZone";
 import PileZone from "./PileZone";
@@ -59,6 +62,36 @@ const at = (row: number | string, col: number | string): CSSProperties => ({
 
 const EMPTY_POOL = new Map<string, CardDef>();
 
+/**
+ * Where the selected wizard could Evanish to (its own empty slots in range)
+ * and which enemy front slots it threatens.
+ */
+function computeHighlights(
+  state: GameState,
+  defs: Map<string, CardDef>,
+  selected: string | null,
+): Map<string, Highlight> {
+  const out = new Map<string, Highlight>();
+  if (!selected || state.phase !== "playing") return out;
+  const found = findCard(state, selected);
+  if (!found || (found.at.zone !== "front" && found.at.zone !== "bench")) return out;
+  const def = defs.get(found.card.cardId);
+  if (def?.type !== "Wizard") return out;
+  const from = found.at as BoardRef;
+  const range = effectiveRange(def, found.card);
+
+  for (const to of ownSlots(found.card.owner)) {
+    if (state.players[to.player][to.zone][to.index] || !inMoveRange(from, to, range)) continue;
+    const check = checkEvanish(state, defs, found.card, from, to);
+    out.set(zoneKey(to), { kind: "move", ok: check.ok, cost: check.cost, reason: check.reason });
+  }
+  const enemy: PlayerId = found.card.owner === "p1" ? "p2" : "p1";
+  for (const index of attackLanes(from, range)) {
+    out.set(zoneKey({ zone: "front", player: enemy, index }), { kind: "attack" });
+  }
+  return out;
+}
+
 /** Is this card's face visible to the player currently at the device? */
 function isVisible(state: GameState, card: CardInstance, viewer: PlayerId | null): boolean {
   const at = findCard(state, card.instanceId)?.at;
@@ -74,6 +107,7 @@ export default function GameMat() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [inspected, setInspected] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
 
   // The reducer needs the card list to check drop rules.
   const reducer = useCallback(
@@ -128,17 +162,42 @@ export default function GameMat() {
     const id = (e.active.data.current as DragData).instanceId;
     setDragging(id);
     setInspected(id);
+    setSelected(null);
   };
   const onDragEnd = (e: DragEndEvent) => {
     setDragging(null);
     const to = e.over?.data.current?.to as ZoneRef | undefined;
-    if (to) dispatch({ type: "MOVE", instanceId: e.active.id as string, to });
+    if (to) dispatch({ type: "MOVE", instanceId: e.active.id as string, to, seed: Math.random() });
   };
 
+  // Escape clears the selection.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const viewer = currentActor(state);
+  // The selection only counts while a hand-off isn't hiding the table.
+  const activeSelection = viewer ? selected : null;
+  const highlights = useMemo(
+    () => computeHighlights(state, defs, activeSelection),
+    [state, defs, activeSelection],
+  );
   const ctx = useMemo(
-    () => ({ state, defs, dispatch, viewer, inspect: setInspected }),
-    [state, defs, viewer],
+    () => ({
+      state,
+      defs,
+      dispatch,
+      viewer,
+      inspect: setInspected,
+      selected: activeSelection,
+      select: setSelected,
+      highlights,
+    }),
+    [state, defs, viewer, activeSelection, highlights],
   );
 
   // Never show a card the player at the device isn't allowed to see.
@@ -158,7 +217,11 @@ export default function GameMat() {
         onDragEnd={onDragEnd}
         onDragCancel={() => setDragging(null)}
       >
-        <main className="relative flex h-full w-full items-center justify-center p-3">
+        {/* Clicking empty table space clears the selection. */}
+        <main
+          className="relative flex h-full w-full items-center justify-center p-3"
+          onClick={() => setSelected(null)}
+        >
           {/* Card inspector, on wide screens. */}
           <aside className="absolute left-4 top-1/2 hidden w-56 -translate-y-1/2 xl:block">
             <CardInspector

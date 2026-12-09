@@ -51,3 +51,9 @@ workbook, or a CSV per sheet. Uploads are saved in that browser only.
 3. **Setup and turn flow** — Arena start, opening hands (6 + 2), no-wizard redraw,
    face-down placement of 1–3 wizards with a simultaneous flip, automatic draws each
    turn (first player skips theirs), hidden hands with a pass-the-device screen.
+4. **Resources, Evanish and range** — drag aura or wisdom from hand onto your own
+   wizard to attach it (shown as tokens). Click a wizard in play to see its range:
+   blue slots are where it can Evanish (click one to move and pay the aura), red
+   slots are enemy front slots it can attack. Spent aura shuffles back into the
+   resource pile. A wizard put in the graveyard sends its aura back to the pile and
+   its wisdom to the graveyard.

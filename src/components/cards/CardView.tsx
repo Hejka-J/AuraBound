@@ -35,10 +35,13 @@ export default function CardView({
   def,
   size = "board",
   faceDown = false,
+  hp,
 }: {
   def: CardDef;
   size?: CardSize;
   faceDown?: boolean;
+  /** Current HP, for wizards in play. Defaults to the card's printed HP. */
+  hp?: number;
 }) {
   const { w, h } = SIZE_VARS[size];
 
@@ -68,8 +71,12 @@ export default function CardView({
       <div className="flex items-end justify-between px-[0.35em] pb-[0.25em] text-[0.8em] leading-none">
         <span className="uppercase tracking-wide text-white/70">{def.type}</span>
         {def.type === "Wizard" && def.hp !== undefined && (
-          <span className="rounded bg-black/60 px-[0.3em] py-[0.15em] font-bold text-rose-200">
-            {def.hp}
+          <span
+            className={`rounded px-[0.3em] py-[0.15em] font-bold ${
+              hp !== undefined && hp < def.hp ? "bg-rose-700 text-white" : "bg-black/60 text-rose-200"
+            }`}
+          >
+            {hp ?? def.hp}
           </span>
         )}
       </div>
