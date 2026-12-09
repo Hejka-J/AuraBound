@@ -1,0 +1,23 @@
+id,name,type,element,school,hp,range,evanish_cost,attack_name,attack_damage,attack_aura_cost,ability_name,ability_cost,ability_text,text,copies
+W01,Ember Adept,Wizard,Fire,Hexcraft,80,1,2,Cinder Lash,30,1,Kindle,1 Aura + 1 Hexcraft Wisdom,Deal 10 damage to the wizard directly opposite.,,3
+W02,Ashen Revenant,Wizard,Fire,Necromancy,90,1,3,Smolder Grip,40,2,Rekindle,2 Aura,"When this wizard is defeated, return 1 Aura to your hand.",,3
+W03,Tidecaller,Wizard,Water,Warding,90,3,2,Undertow,20,1,Still Waters,1 Warding Wisdom,Prevent the next 20 damage to an adjacent wizard.,,3
+W04,Stoneward Sage,Wizard,Earth,Warding,120,1,3,Boulder Toss,30,2,Bulwark,2 Aura + 1 Warding Wisdom,This wizard takes 10 less damage from attacks until your next turn.,,3
+W05,Hexbinder,Wizard,Earth,Hexcraft,100,3,2,Bramble Snare,20,1,Root Hex,1 Hexcraft Wisdom,The targeted wizard cannot move until the end of its owner's next turn.,,3
+W06,Gale Dancer,Wizard,Wind,Shifting,60,5,1,Razor Gust,20,1,Slipstream,1 Shifting Wisdom,Swap this wizard with one on your bench.,,3
+W07,Veilwalker,Wizard,Aether,Riftweaving,70,3,2,Rift Bolt,30,1,Fold Space,1 Aura + 1 Riftweaving Wisdom,Move this wizard to any empty front slot.,,3
+W08,Grave Lantern,Wizard,Aether,Necromancy,80,5,3,Soul Flicker,20,2,Last Light,2 Necromancy Wisdom,Return a Wizard from your graveyard to your bench.,,3
+S01,Flare Burst,Spell,Fire,,,,,,,,,,,Deal 30 damage to one enemy wizard in range.,3
+S02,Tidal Mend,Spell,Water,,,,,,,,,,,Heal 40 damage from one of your wizards.,3
+C01,Withering Mark,Curse,Aether,,,,,,,,,,,Attach to an enemy wizard. It loses 10 HP at the start of each of its owner's turns.,3
+A01,Runed Compass,Artifact,Wind,,,,,,,,,,,Your wizards' range is increased by 2.,3
+R01,Sunken Observatory,Realm,Water,,,,,,,,,,,All Water wizards take 10 less damage from attacks.,2
+L01,Glass Dunes,Landscape,Fire,,,,,,,,,,,Fire attacks cost 1 less Aura.,1
+L02,Thornwood,Landscape,Earth,,,,,,,,,,,Wizards cannot move from bench to front more than once per turn.,1
+AU,Aura,Aura,,,,,,,,,,,,Spend on attacks and abilities. Returns to the resource pile when spent.,10
+WN,Necromancy Wisdom,Wisdom,,Necromancy,,,,,,,,,,,2
+WH,Hexcraft Wisdom,Wisdom,,Hexcraft,,,,,,,,,,,2
+WW,Warding Wisdom,Wisdom,,Warding,,,,,,,,,,,2
+WS,Shifting Wisdom,Wisdom,,Shifting,,,,,,,,,,,1
+WR,Riftweaving Wisdom,Wisdom,,Riftweaving,,,,,,,,,,,1
+WC,Colorless Wisdom,Wisdom,,,,,,,,,,,,,2

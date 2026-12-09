@@ -1,7 +1,5 @@
-import type { Element, School } from "./types";
+import type { CardType, Element, School } from "./types";
 
-export const FRONT_SLOTS = 5;
-export const BENCH_SLOTS = 3;
 export const MAIN_DECK_SIZE = 40;
 export const RESOURCE_PILE_SIZE = 20;
 export const DEFEATS_TO_LOSE = 5;
@@ -15,11 +13,26 @@ export const ELEMENT_COLORS: Record<Element, string> = {
   Aether: "#7c3aed", // violet
 };
 
+/** Frame color for cards with no element. */
+export const NEUTRAL_FRAME = "#78716c";
+export const AURA_FRAME = "#d97706";
+
 /** Placeholder emblems until real school art exists. */
 export const SCHOOL_EMBLEMS: Record<School, string> = {
   Necromancy: "☠",
-  Hexcraft: "⛧",
-  Warding: "⛨",
+  Hexcraft: "⬡",
+  Warding: "◈",
   Shifting: "⟳",
   Riftweaving: "✶",
+};
+
+/** Placeholder icons for non-Wizard card types. */
+export const TYPE_ICONS: Record<Exclude<CardType, "Wizard">, string> = {
+  Spell: "✦",
+  Curse: "☽",
+  Artifact: "⚙",
+  Realm: "♜",
+  Landscape: "▲",
+  Aura: "◉",
+  Wisdom: "❖",
 };

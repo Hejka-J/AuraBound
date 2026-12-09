@@ -2,10 +2,14 @@
 
 :root {
   /* One knob sizes every card on the mat; width follows a standard 5:7 card ratio. */
-  --card-h: clamp(84px, 12.2vh, 168px);
+  --card-h: clamp(80px, 11.4vh, 160px);
   --card-w: calc(var(--card-h) * 0.714);
   --realm-h: calc(var(--card-h) * 1.22);
   --realm-w: calc(var(--realm-h) * 0.714);
+  /* Hand cards are a bit smaller than cards on the board. */
+  --hand-h: calc(var(--card-h) * 0.82);
+  --hand-w: calc(var(--hand-h) * 0.714);
+  --hand-row: calc(var(--hand-h) + 16px);
   --gap: clamp(6px, 0.9vh, 12px);
 }
 
