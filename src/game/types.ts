@@ -42,6 +42,8 @@ export interface CardDef {
 
   // Spells, curses, artifacts, realms, landscapes
   auraCost?: number;
+  /** The school a special card's School Wisdom must match (e.g. "1 Shifting"). */
+  wisdomSchool?: School;
   schoolWisdom?: number;
   anyWisdom?: number;
   /** Curses only: aura a wizard pays to remove it. */
@@ -51,6 +53,8 @@ export interface CardDef {
   description?: string;
 
   notes?: string;
+  /** Any other spreadsheet columns (e.g. Removed By, Lanes Affected), shown as-is. */
+  details?: { label: string; value: string }[];
 }
 
 /** One physical copy of a card in play. */

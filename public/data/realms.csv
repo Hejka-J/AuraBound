@@ -1,3 +1,3 @@
-Card Name,Element,Aura Cost,School Wisdom,Any Wisdom,Description,Notes
-Sunken Observatory,Water,3,0,0,All Water wizards take 10 less damage from attacks.,Placeholder card
-Ember Throne,Fire,3,0,0,Fire wizards' attacks deal 10 more damage.,Placeholder card
+Card Name,Aura Cost,Effect,Boosts,Weakens,Notes
+Chasm of Fire,3,Fire attacks deal +10 damage. Water attacks deal 10 less damage.,Fire,Water,
+Sunken Expanse,3,Water attacks deal +10 damage. Every wizard's Evanish costs 1 more aura.,Water,Movement (all wizards),

@@ -18,8 +18,8 @@ export default function CardInspector({
   }
 
   const color = frameColor(def);
-  const wisdomNeeds = (school: number | undefined, any: number | undefined) =>
-    [school ? `${school} School Wisdom` : "", any ? `${any} Any Wisdom` : ""].filter(Boolean).join(" + ");
+  const wisdomNeeds = (school: number | undefined, any: number | undefined, schoolName = "School") =>
+    [school ? `${school} ${schoolName} Wisdom` : "", any ? `${any} Any Wisdom` : ""].filter(Boolean).join(" + ");
 
   return (
     <div
@@ -70,12 +70,19 @@ export default function CardInspector({
         {def.type !== "Wizard" && def.auraCost !== undefined && (
           <div className="text-xs text-amber-200/80">
             Cost: {def.auraCost} Aura
-            {wisdomNeeds(def.schoolWisdom, def.anyWisdom) && ` · needs ${wisdomNeeds(def.schoolWisdom, def.anyWisdom)}`}
+            {wisdomNeeds(def.schoolWisdom, def.anyWisdom, def.wisdomSchool) &&
+              ` · needs ${wisdomNeeds(def.schoolWisdom, def.anyWisdom, def.wisdomSchool)}`}
             {def.disbandCost !== undefined && ` · Disband: ${def.disbandCost} Aura`}
             {def.uses !== undefined && ` · Uses: ${def.uses}`}
           </div>
         )}
         {def.description && <div className="text-xs leading-snug text-white/80">{def.description}</div>}
+        {def.details?.map((d) => (
+          <div key={d.label} className="text-xs leading-snug">
+            <span className="text-white/50">{d.label}: </span>
+            <span className="text-white/80">{d.value}</span>
+          </div>
+        ))}
         {def.notes && <div className="text-[11px] italic leading-snug text-white/45">{def.notes}</div>}
         <div className="border-t border-white/10 pt-1.5 text-[10px] text-white/40">
           {card.owner === "p1" ? "Player 1" : "Player 2"}&apos;s card

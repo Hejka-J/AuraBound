@@ -1,6 +1,4 @@
-Card Name,Element,Aura Cost,School Wisdom,Any Wisdom,Description,Notes
-Flare Burst,Fire,2,0,1,Deal 30 damage to one enemy wizard in the casting wizard's range.,Placeholder card
-Tidal Mend,Water,1,0,0,Heal 40 damage from one of your wizards.,Placeholder card
-Gust Step,Wind,1,0,0,Move one of your wizards to an adjacent empty slot without paying Evanish.,Placeholder card
-Stone Skin,Earth,2,1,0,Prevent the next 30 damage to one of your wizards.,Placeholder card
-Rift Echo,Aether,3,1,1,Use the casting wizard's ability again without paying its aura cost.,Placeholder card
+Card Name,Aura Cost,Wisdom Required,Damage,Effect,Notes
+Fireball,3,1 Any,30,Deal 30 damage to an enemy wizard in the caster's range.,
+Rift Step,3,1 Shifting,0,"Move up to two of your wizards to empty slots within their range, ignoring Evanish costs.",
+Raise the Fallen,8,1 Necromancy + 1 Any,0,Return a defeated wizard with 80 HP or less from your graveyard to an empty bench slot. Does not undo your opponent's defeat count.,

@@ -12,22 +12,27 @@ npm run dev
 
 ## Card data
 
-Open **Cards & decks** (under the turn panel) to upload CSVs exported from the card
-spreadsheet. Uploads are saved in that browser; anything not uploaded uses the sample
-files in `public/data/`.
+The built-in card list in `public/data/` comes from the Rifts card workbook. To test
+changes, open **Cards & decks** (under the turn panel) and upload the whole `.xlsx`
+workbook, or a CSV per sheet. Uploads are saved in that browser only.
 
-| File | Columns |
+| Sheet | Columns |
 | --- | --- |
-| Wizards | Card Name, Element, School, HP, Range, Evanish Cost (Aura), Attack Name, Attack Damage, Attack Aura Cost, Attack Description, Ability Name, Ability Cost, Ability Aura Cost, School Wisdom, Any Wisdom, Ability Description, Notes |
-| Artifacts | Card Name, Aura Cost, Effect, Uses, Notes |
-| Spells, Realms, Landscapes | Card Name, Element, Aura Cost, School Wisdom, Any Wisdom, Effect, Notes |
-| Curses | same, plus Disband Cost |
-| Player 1 / Player 2 deck | Card Name, Copies |
+| Wizard | Card Name, Element, School, HP, Range, Evanish Cost (Aura), Attack Name, Attack Damage, Attack Aura Cost, Attack Description, Ability Name, Ability Cost, Ability Aura Cost, School Wisdom, Any Wisdom, Ability Description, Notes |
+| Spell | Card Name, Aura Cost, Wisdom Required, Damage, Effect, Notes |
+| Curse | Card Name, Aura Cost, Wisdom Required, Effect Each Turn, Disband Cost (Aura), Removed By, Notes |
+| Artifact | Card Name, Aura Cost, Effect, Uses, Notes |
+| Realm | Card Name, Aura Cost, Effect, Boosts, Weakens, Notes |
+| Landscape | Card Name, Aura Cost, Lanes Affected, Effect, Notes |
+| Deck P1 / Deck P2 | Card Name, Copies |
 
-Deck lists hold main cards and resources together. Resource names are `Aura`,
-`Colorless Wisdom`, or a school plus `Wisdom` (e.g. `Hexcraft Wisdom`).
-Column headers match regardless of case or spacing. Rules text may be headed
-`Effect` or `Description`. Only Card Name is required; missing columns are left blank.
+- Headers match regardless of case or spacing; only Card Name is required.
+- "Wisdom Required" is read as text, e.g. `1 Necromancy + 1 Any`.
+- Columns the game doesn't use yet are shown in the card inspector as-is.
+- Deck lists hold main cards and resources together. Resource names are `Aura`,
+  `Colorless Wisdom`, or a school plus `Wisdom` (e.g. `Hexcraft Wisdom`).
+- The built-in decks are **Ember Coven** (Player 1, Fire) and **Tidewardens**
+  (Player 2, Water), built around the wizards tagged with those decks.
 
 ## Where things live
 

@@ -28,12 +28,17 @@ export const SOURCES: { id: SourceId; label: string; sample: string; columns: st
     columns:
       "Card Name, Element, School, HP, Range, Evanish Cost (Aura), Attack Name, Attack Damage, Attack Aura Cost, Attack Description, Ability Name, Ability Cost, Ability Aura Cost, School Wisdom, Any Wisdom, Ability Description, Notes",
   },
-  { id: "Spell", label: "Spells", sample: "/data/spells.csv", columns: specialColumns() },
+  {
+    id: "Spell",
+    label: "Spells",
+    sample: "/data/spells.csv",
+    columns: "Card Name, Aura Cost, Wisdom Required, Damage, Effect, Notes",
+  },
   {
     id: "Curse",
     label: "Curses",
     sample: "/data/curses.csv",
-    columns: specialColumns("Disband Cost"),
+    columns: "Card Name, Aura Cost, Wisdom Required, Effect Each Turn, Disband Cost (Aura), Removed By, Notes",
   },
   {
     id: "Artifact",
@@ -41,17 +46,21 @@ export const SOURCES: { id: SourceId; label: string; sample: string; columns: st
     sample: "/data/artifacts.csv",
     columns: "Card Name, Aura Cost, Effect, Uses, Notes",
   },
-  { id: "Realm", label: "Realms", sample: "/data/realms.csv", columns: specialColumns() },
-  { id: "Landscape", label: "Landscapes", sample: "/data/landscapes.csv", columns: specialColumns() },
+  {
+    id: "Realm",
+    label: "Realms",
+    sample: "/data/realms.csv",
+    columns: "Card Name, Aura Cost, Effect, Boosts, Weakens, Notes",
+  },
+  {
+    id: "Landscape",
+    label: "Landscapes",
+    sample: "/data/landscapes.csv",
+    columns: "Card Name, Aura Cost, Lanes Affected, Effect, Notes",
+  },
   { id: "deck-p1", label: "Player 1 deck", sample: "/data/deck-p1.csv", columns: "Card Name, Copies" },
   { id: "deck-p2", label: "Player 2 deck", sample: "/data/deck-p2.csv", columns: "Card Name, Copies" },
 ];
-
-function specialColumns(extra?: string) {
-  return ["Card Name", "Element", "Aura Cost", extra, "School Wisdom", "Any Wisdom", "Effect", "Notes"]
-    .filter(Boolean)
-    .join(", ");
-}
 
 /* ================================================================== */
 /* CSV parsing                                                         */
@@ -95,14 +104,40 @@ export function parseCsv(text: string): string[][] {
 /** "Evanish Cost (Aura)" → "evanishcostaura", so headers match regardless of spacing/case. */
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-/** Reads rows as objects keyed by normalized header name. */
-function readTable(text: string): { headers: string[]; rows: Record<string, string>[] } {
+/** Reads rows as objects keyed by normalized header name. Also returns the headers as written. */
+function readTable(text: string): {
+  headers: string[];
+  labels: Record<string, string>;
+  rows: Record<string, string>[];
+} {
   const [header = [], ...body] = parseCsv(text);
   const headers = header.map(norm);
+  const labels = Object.fromEntries(header.map((h) => [norm(h), h.trim()]));
   return {
     headers,
+    labels,
     rows: body.map((cells) => Object.fromEntries(headers.map((h, i) => [h, (cells[i] ?? "").trim()]))),
   };
+}
+
+/**
+ * Reads a wisdom requirement written as text, e.g. "1 Any", "1 Shifting",
+ * or "1 Necromancy + 1 Any". "Colorless" counts as Any.
+ */
+export function parseWisdom(text: string): { school?: School; schoolCount: number; any: number } {
+  const out: { school?: School; schoolCount: number; any: number } = { schoolCount: 0, any: 0 };
+  for (const [, n, word] of text.matchAll(/(\d+)\s*([A-Za-z]+)/g)) {
+    const count = Number(n);
+    if (/^(any|colorless)$/i.test(word)) out.any += count;
+    else {
+      const school = pick(word, SCHOOLS);
+      if (school) {
+        out.school = school;
+        out.schoolCount += count;
+      }
+    }
+  }
+  return out;
 }
 
 function pick<T extends string>(value: string, allowed: readonly T[]): T | undefined {
@@ -127,9 +162,13 @@ export interface ParseResult {
   warnings: string[];
 }
 
-/** Parses one card file. `type` says which file it is. */
+/**
+ * Parses one card file. `type` says which file it is. Columns the game
+ * doesn't use directly (e.g. "Removed By", "Lanes Affected") are kept as
+ * `details` and shown in the card inspector.
+ */
 export function parseCardFile(type: MainCardType, text: string): ParseResult {
-  const { headers, rows } = readTable(text);
+  const { headers, labels, rows } = readTable(text);
   const warnings: string[] = [];
   const cards: CardDef[] = [];
 
@@ -142,46 +181,77 @@ export function parseCardFile(type: MainCardType, text: string): ParseResult {
     const name = r.cardname;
     if (!name) return;
 
-    const element = pick(r.element ?? "", ELEMENTS);
-    if (r.element && !element) warnings.push(`Row ${line} (${name}): unknown element "${r.element}".`);
+    // Every column read below is marked as used; the rest become details.
+    const used = new Set<string>(["cardname", "notes"]);
+    const get = (...keys: string[]) => {
+      keys.forEach((k) => used.add(k));
+      return keys.map((k) => r[k]).find((v) => v) ?? "";
+    };
 
-    const card: CardDef = { id: name, name, type, element, notes: r.notes || undefined };
+    const elementText = get("element");
+    let element = pick(elementText, ELEMENTS);
+    if (elementText && !element) warnings.push(`Row ${line} (${name}): unknown element "${elementText}".`);
+
+    const card: CardDef = { id: name, name, type, notes: r.notes || undefined };
 
     if (type === "Wizard") {
-      card.school = pick(r.school ?? "", SCHOOLS);
-      if (!card.school) warnings.push(`Row ${line} (${name}): unknown school "${r.school ?? ""}".`);
-      card.hp = num(r.hp);
-      card.range = num(r.range);
-      card.evanishCost = num(r.evanishcostaura ?? r.evanishcost);
+      const schoolText = get("school");
+      card.school = pick(schoolText, SCHOOLS);
+      if (!card.school) warnings.push(`Row ${line} (${name}): unknown school "${schoolText}".`);
+      card.hp = num(get("hp"));
+      card.range = num(get("range"));
+      card.evanishCost = num(get("evanishcostaura", "evanishcost"));
       if (card.hp === undefined) warnings.push(`Row ${line} (${name}): missing HP.`);
       if (card.range === undefined) warnings.push(`Row ${line} (${name}): missing Range.`);
-      if (r.attackname) {
+      const attackName = get("attackname");
+      if (attackName) {
         card.attack = {
-          name: r.attackname,
-          damage: num(r.attackdamage) ?? 0,
-          auraCost: num(r.attackauracost) ?? 0,
-          description: r.attackdescription ?? "",
+          name: attackName,
+          damage: num(get("attackdamage")) ?? 0,
+          auraCost: num(get("attackauracost")) ?? 0,
+          description: get("attackdescription"),
         };
       }
-      if (r.abilityname) {
+      const abilityName = get("abilityname");
+      if (abilityName) {
         card.ability = {
-          name: r.abilityname,
-          costText: r.abilitycost ?? "",
-          auraCost: num(r.abilityauracost) ?? 0,
-          schoolWisdom: num(r.schoolwisdom) ?? 0,
-          anyWisdom: num(r.anywisdom) ?? 0,
-          description: r.abilitydescription ?? "",
+          name: abilityName,
+          costText: get("abilitycost"),
+          auraCost: num(get("abilityauracost")) ?? 0,
+          schoolWisdom: num(get("schoolwisdom")) ?? 0,
+          anyWisdom: num(get("anywisdom")) ?? 0,
+          description: get("abilitydescription"),
         };
       }
     } else {
-      card.auraCost = num(r.auracost);
-      card.schoolWisdom = num(r.schoolwisdom);
-      card.anyWisdom = num(r.anywisdom);
-      // Sheets call the rules text "Effect" or "Description"; accept either.
-      card.description = r.effect || r.description || undefined;
-      if (type === "Artifact") card.uses = num(r.uses);
-      if (type === "Curse") card.disbandCost = num(r.disbandcost);
+      card.auraCost = num(get("auracost"));
+      // Rules text may be headed "Effect", "Effect Each Turn" (curses) or "Description".
+      card.description = get("effect", "effecteachturn", "description") || undefined;
+
+      // Wisdom: either one text column ("1 Hexcraft + 1 Any") or two number columns.
+      const wisdomText = get("wisdomrequired", "wisdom");
+      if (wisdomText) {
+        const w = parseWisdom(wisdomText);
+        card.wisdomSchool = w.school;
+        card.schoolWisdom = w.schoolCount || undefined;
+        card.anyWisdom = w.any || undefined;
+      } else {
+        card.schoolWisdom = num(get("schoolwisdom"));
+        card.anyWisdom = num(get("anywisdom"));
+      }
+
+      if (type === "Artifact") card.uses = num(get("uses"));
+      if (type === "Curse") card.disbandCost = num(get("disbandcostaura", "disbandcost"));
+      // A realm takes the color of the element it boosts (e.g. Chasm of Fire → Fire).
+      if (type === "Realm" && !element) element = pick(r.boosts ?? "", ELEMENTS);
     }
+    card.element = element;
+
+    const details = headers
+      .filter((h) => !used.has(h) && r[h] && r[h] !== "0")
+      .map((h) => ({ label: labels[h], value: r[h] }));
+    if (details.length) card.details = details;
+
     cards.push(card);
   });
 
@@ -321,6 +391,51 @@ async function readSource(id: SourceId, samplePath: string): Promise<{ origin: s
   const res = await fetch(samplePath);
   if (!res.ok) throw new Error(`Couldn't load ${samplePath} (${res.status})`);
   return { origin: "sample", text: await res.text() };
+}
+
+/* ================================================================== */
+/* Excel workbooks                                                     */
+/* ================================================================== */
+
+/** Which game file a workbook sheet fills, by its name ("Wizard", "Spells", "Deck P1"…). */
+function sheetToSource(sheetName: string): SourceId | null {
+  const n = norm(sheetName);
+  if (n.includes("deck")) {
+    if (/(^|[^0-9])1([^0-9]|$)/.test(sheetName) || n.includes("player1") || n.includes("p1")) return "deck-p1";
+    if (/(^|[^0-9])2([^0-9]|$)/.test(sheetName) || n.includes("player2") || n.includes("p2")) return "deck-p2";
+    return null;
+  }
+  const types: SourceId[] = ["Wizard", "Spell", "Curse", "Artifact", "Realm", "Landscape"];
+  return types.find((t) => n === norm(t) || n === norm(t) + "s") ?? null;
+}
+
+function toCsv(rows: unknown[][]): string {
+  const cell = (v: unknown) => {
+    const text = v === null || v === undefined ? "" : v instanceof Date ? v.toISOString() : String(v);
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  return rows.map((r) => r.map(cell).join(",")).join("\n");
+}
+
+/**
+ * Imports a whole .xlsx workbook: each sheet named after a card type (or
+ * "Deck P1" / "Deck P2") replaces that file. Other sheets are ignored.
+ */
+export async function importWorkbook(file: File): Promise<{ imported: string[]; ignored: string[] }> {
+  const { default: readExcelFile } = await import("read-excel-file/universal-single-thread");
+  const sheets = await readExcelFile(file);
+  const imported: string[] = [];
+  const ignored: string[] = [];
+  for (const { sheet, data } of sheets) {
+    const id = sheetToSource(sheet);
+    if (!id) {
+      ignored.push(sheet);
+      continue;
+    }
+    saveUpload(id, `${file.name} › ${sheet}`, toCsv(data as unknown[][]));
+    imported.push(sheet);
+  }
+  return { imported, ignored };
 }
 
 export async function loadAllData(): Promise<LoadedData> {

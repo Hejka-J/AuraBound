@@ -1,4 +1,6 @@
-Card Name,Element,Aura Cost,School Wisdom,Any Wisdom,Description,Notes
-Glass Dunes,Fire,2,0,0,Wizards in these lanes pay 1 less aura for Evanish (minimum 1).,Placeholder card
-Thornwood,Earth,2,0,0,Wizards in these lanes can't be moved by enemy effects.,Placeholder card
-Mistfen,Water,2,0,0,Attacks into these lanes cost 1 more aura.,Placeholder card
+Card Name,Aura Cost,Lanes Affected,Effect,Notes
+Fog Abyss,2,Its flank,Wizards in these lanes drop one range tier (minimum 1).,
+Ember Ridge,3,Its flank,"At the start of each turn, non-Fire wizards in these lanes take 10 damage.",
+Tidal Shallows,2,Its flank,Water wizards in these lanes gain one range tier (maximum 5).,
+Grave Hollow,2,Its flank,Necromancy abilities used by wizards in these lanes cost 1 less aura (minimum 1).,
+Stonewall Pass,3,Its flank,Blocks made by wizards in these lanes cost 1 less aura (minimum 1).,

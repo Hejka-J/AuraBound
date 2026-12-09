@@ -1,3 +1,4 @@
-Card Name,Element,Aura Cost,Disband Cost,School Wisdom,Any Wisdom,Description,Notes
-Withering Mark,Aether,2,2,0,0,The cursed wizard loses 10 HP at the start of each of its owner's turns.,Placeholder card
-Leaden Chains,Earth,1,3,0,1,The cursed wizard's range is lowered by one tier.,Placeholder card
+Card Name,Aura Cost,Wisdom Required,Effect Each Turn,Disband Cost (Aura),Removed By,Notes
+Withering Hex,3,1 Hexcraft,The cursed wizard takes 10 damage at the start of its owner's turn.,2,"Paying the disband cost, Cleanse, Burn Away or Purifying Charm",
+Curse of Chains,3,1 Hexcraft,The cursed wizard cannot Evanish and cannot be moved by its owner's abilities.,3,"Paying the disband cost, Cleanse, Burn Away or Purifying Charm",
+Aura Leech,5,1 Hexcraft + 1 Any,"At the start of its owner's turn, move 1 attached aura from the cursed wizard to the caster.",3,"Paying the disband cost, Cleanse, Burn Away or Purifying Charm",

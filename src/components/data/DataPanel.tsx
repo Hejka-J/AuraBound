@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { SOURCES, clearUpload, saveUpload } from "@/game/cardData";
+import { SOURCES, clearUpload, importWorkbook, saveUpload } from "@/game/cardData";
 import type { LoadedData, SourceId } from "@/game/cardData";
 import { RULES } from "@/game/config";
 
@@ -23,11 +23,35 @@ export default function DataPanel({
   onClose: (() => void) | null;
 }) {
   const [busy, setBusy] = useState(false);
+  const [workbookMsg, setWorkbookMsg] = useState<string | null>(null);
+  const workbookInput = useRef<HTMLInputElement>(null);
   const bothValid = !!data?.decks.p1.deck && !!data?.decks.p2.deck;
 
   const upload = async (id: SourceId, file: File) => {
     setBusy(true);
     saveUpload(id, file.name, await file.text());
+    await onReload();
+    setBusy(false);
+  };
+  const uploadWorkbook = async (file: File) => {
+    setBusy(true);
+    try {
+      const { imported, ignored } = await importWorkbook(file);
+      setWorkbookMsg(
+        imported.length
+          ? `Imported ${imported.join(", ")}.${ignored.length ? ` Ignored: ${ignored.join(", ")}.` : ""}`
+          : `No sheets matched. Name sheets Wizard, Spell, Curse, Artifact, Realm, Landscape (and optionally Deck P1, Deck P2).`,
+      );
+    } catch (e) {
+      setWorkbookMsg(`Couldn't read that file: ${(e as Error).message}`);
+    }
+    await onReload();
+    setBusy(false);
+  };
+  const resetAll = async () => {
+    setBusy(true);
+    SOURCES.forEach((s) => clearUpload(s.id));
+    setWorkbookMsg(null);
     await onReload();
     setBusy(false);
   };
@@ -45,8 +69,8 @@ export default function DataPanel({
           <div>
             <h2 className="text-lg font-bold">Cards &amp; decks</h2>
             <p className="text-xs text-white/55">
-              Export each sheet as CSV and upload it here. Uploads are saved in this browser only.
-              Files you haven&apos;t uploaded use the sample data.
+              Upload the whole card workbook (.xlsx), or one CSV per sheet. Uploads are saved in this
+              browser only; anything not uploaded uses the built-in card list.
             </p>
           </div>
           {onClose && (
@@ -57,10 +81,53 @@ export default function DataPanel({
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+          <section className="rounded-lg border border-amber-300/30 bg-amber-200/5 px-3 py-3">
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1 text-xs">
+                <div className="font-semibold">Card workbook (.xlsx)</div>
+                <div className="text-white/55">
+                  Sheets named Wizard, Spell, Curse, Artifact, Realm and Landscape replace those files.
+                  Add sheets named &ldquo;Deck P1&rdquo; and &ldquo;Deck P2&rdquo; (Card Name, Copies) to
+                  set the decks too.
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => workbookInput.current?.click()}
+                className="shrink-0 rounded-md bg-amber-500 px-3 py-1.5 text-xs font-semibold text-stone-900 hover:bg-amber-400 disabled:opacity-40"
+              >
+                Upload workbook
+              </button>
+              <input
+                ref={workbookInput}
+                type="file"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) uploadWorkbook(f);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+            {workbookMsg && <div className="mt-2 text-xs text-amber-100/90">{workbookMsg}</div>}
+          </section>
+
           <section>
-            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-50/60">
-              Files
-            </h3>
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-emerald-50/60">
+                Files
+              </h3>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={resetAll}
+                className="text-[11px] text-white/50 underline-offset-2 hover:text-white hover:underline"
+              >
+                Reset all to built-in
+              </button>
+            </div>
             <div className="divide-y divide-white/5 rounded-lg border border-white/10">
               {SOURCES.map((s) => (
                 <FileRow
@@ -167,7 +234,7 @@ function FileRow({
             {label}{" "}
             <span className="font-normal text-white/50">
               {info
-                ? `· ${uploaded ? info.origin : "sample data"} · ${info.count} ${isDeck ? "cards" : "rows"}`
+                ? `· ${uploaded ? info.origin : "built-in"} · ${info.count} ${isDeck ? "cards" : "rows"}`
                 : "· loading…"}
             </span>
           </div>
@@ -182,7 +249,7 @@ function FileRow({
             onClick={onReset}
             className="shrink-0 text-white/50 underline-offset-2 hover:text-white hover:underline"
           >
-            Use sample
+            Use built-in
           </button>
         )}
         <button
