@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+:root {
+  /* One knob sizes every card on the mat; width follows a standard 5:7 card ratio. */
+  --card-h: clamp(84px, 12.2vh, 168px);
+  --card-w: calc(var(--card-h) * 0.714);
+  --realm-h: calc(var(--card-h) * 1.22);
+  --realm-w: calc(var(--realm-h) * 0.714);
+  --gap: clamp(6px, 0.9vh, 12px);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at center, #1f3b33 0%, #12231f 55%, #0a1512 100%);
+  color: #e7efe9;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
