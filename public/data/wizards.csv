@@ -1,0 +1,11 @@
+Card Name,Element,School,HP,Range,Evanish Cost (Aura),Attack Name,Attack Damage,Attack Aura Cost,Attack Description,Ability Name,Ability Cost,Ability Aura Cost,School Wisdom,Any Wisdom,Ability Description,Notes
+Ember Adept,Fire,Hexcraft,80,1,1,Cinder Lash,30,1,,Kindle,1 Aura + 1 Hexcraft Wisdom,1,1,0,Deal 10 damage to the wizard directly opposite.,Placeholder card
+Ashen Revenant,Fire,Necromancy,90,1,2,Smolder Grip,40,2,,Rekindle,2 Aura + 1 Necromancy Wisdom,2,1,0,Return 1 aura from your resource pile to this wizard.,Placeholder card
+Tidecaller,Water,Warding,90,3,1,Undertow,20,1,,Still Waters,1 Aura + 1 Warding Wisdom + 1 Any Wisdom,1,1,1,Prevent the next 20 damage to an adjacent wizard this turn.,Placeholder card
+Stoneward Sage,Earth,Warding,120,1,2,Boulder Toss,30,2,,Bulwark,2 Aura + 2 Warding Wisdom,2,2,0,This wizard takes 10 less damage from attacks until your next turn.,Placeholder card
+Hexbinder,Earth,Hexcraft,100,3,2,Bramble Snare,20,1,,Root Hex,1 Aura + 1 Hexcraft Wisdom,1,1,0,Target wizard in range is Blinded until the end of its owner's next turn.,Placeholder card
+Gale Dancer,Wind,Shifting,60,5,1,Razor Gust,20,1,,Slipstream,1 Aura + 1 Shifting Wisdom,1,1,0,Swap this wizard with one of your bench wizards.,Placeholder card
+Veilwalker,Aether,Riftweaving,70,3,1,Rift Bolt,30,1,,Fold Space,2 Aura + 1 Riftweaving Wisdom,2,1,0,Move this wizard to any empty slot of yours.,Placeholder card
+Grave Lantern,Aether,Necromancy,80,5,2,Soul Flicker,20,2,,Last Light,3 Aura + 2 Necromancy Wisdom + 1 Any Wisdom,3,2,1,Return a wizard from your graveyard to an empty bench slot.,Placeholder card
+Squall Warden,Wind,Warding,90,3,1,Downdraft,30,2,,Ally Block,1 Aura + 1 Warding Wisdom,1,1,0,This wizard may block an attack aimed at an adjacent ally.,Placeholder card
+Mirefang,Water,Hexcraft,100,1,2,Venom Tide,50,3,"Heavy hitter, slow to move.",Murk,1 Aura + 1 Any Wisdom,1,0,1,Lower target enemy wizard's range by one tier until end of turn.,Placeholder card

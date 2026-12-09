@@ -13,15 +13,19 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import type { CSSProperties } from "react";
 import CardInspector from "@/components/cards/CardInspector";
 import CardView from "@/components/cards/CardView";
-import { CARDS_CSV_URL, parseCards } from "@/game/cards";
-import { MAIN_DECK_SIZE, RESOURCE_PILE_SIZE } from "@/game/constants";
-import { createEmptyState, findCard, gameReducer } from "@/game/engine";
+import DataPanel from "@/components/data/DataPanel";
+import { loadAllData } from "@/game/cardData";
+import type { LoadedData } from "@/game/cardData";
+import { RULES } from "@/game/config";
+import { createEmptyState, currentActor, findCard, gameReducer } from "@/game/engine";
 import type { GameAction } from "@/game/engine";
-import type { CardDef, GameState, PlayerId, ZoneRef } from "@/game/types";
+import type { CardDef, CardInstance, GameState, PlayerId, ZoneRef } from "@/game/types";
+import ActionLog from "./ActionLog";
 import CardSlot from "./CardSlot";
 import DefeatedCounter from "./DefeatedCounter";
 import { GameContext, useGame } from "./GameContext";
 import type { DragData } from "./GameContext";
+import HandoffCurtain from "./HandoffCurtain";
 import HandZone from "./HandZone";
 import PileZone from "./PileZone";
 import TurnPanel from "./TurnPanel";
@@ -53,9 +57,20 @@ const at = (row: number | string, col: number | string): CSSProperties => ({
   gridColumn: col,
 });
 
+const EMPTY_POOL = new Map<string, CardDef>();
+
+/** Is this card's face visible to the player currently at the device? */
+function isVisible(state: GameState, card: CardInstance, viewer: PlayerId | null): boolean {
+  const at = findCard(state, card.instanceId)?.at;
+  if (!at) return false;
+  if (at.zone === "hand" || card.faceDown) return card.owner === viewer;
+  return at.zone !== "mainDeck" && at.zone !== "resourcePile";
+}
+
 export default function GameMat() {
-  const [cardList, setCardList] = useState<CardDef[]>([]);
-  const defs = useMemo(() => new Map(cardList.map((c) => [c.id, c])), [cardList]);
+  const [data, setData] = useState<LoadedData | null>(null);
+  const [showData, setShowData] = useState(false);
+  const defs = data?.pool ?? EMPTY_POOL;
   const [loadError, setLoadError] = useState<string | null>(null);
   const [inspected, setInspected] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -67,22 +82,44 @@ export default function GameMat() {
   );
   const [state, dispatch] = useReducer(reducer, undefined, createEmptyState);
 
-  // Load the card spreadsheet, then deal a fresh game.
+  // Load the card files and deck lists. If both decks pass the deck rules,
+  // deal a game straight away; otherwise open the Cards & decks panel.
+  const reload = useCallback(async () => {
+    try {
+      const loaded = await loadAllData();
+      setData(loaded);
+      setLoadError(null);
+      return loaded;
+    } catch (e) {
+      setLoadError((e as Error).message);
+      return null;
+    }
+  }, []);
+
   useEffect(() => {
-    fetch(CARDS_CSV_URL)
-      .then((r) => {
-        if (!r.ok) throw new Error(`Couldn't load ${CARDS_CSV_URL} (${r.status})`);
-        return r.text();
-      })
-      .then((text) => {
-        const cards = parseCards(text);
-        setCardList(cards);
-        dispatch({ type: "NEW_GAME", defs: cards, seed: Math.random() });
+    loadAllData()
+      .then((loaded) => {
+        setData(loaded);
+        const { p1, p2 } = loaded.decks;
+        if (p1.deck && p2.deck) {
+          dispatch({ type: "NEW_GAME", decks: { p1: p1.deck, p2: p2.deck }, seed: Math.random() });
+        } else {
+          setShowData(true);
+        }
       })
       .catch((e: Error) => setLoadError(e.message));
   }, []);
 
-  const newGame = () => dispatch({ type: "NEW_GAME", defs: cardList, seed: Math.random() });
+  const newGame = () => {
+    const p1 = data?.decks.p1.deck;
+    const p2 = data?.decks.p2.deck;
+    if (!p1 || !p2) {
+      setShowData(true);
+      return;
+    }
+    setInspected(null);
+    dispatch({ type: "NEW_GAME", decks: { p1, p2 }, seed: Math.random() });
+  };
 
   // A small move threshold lets a plain click (e.g. on a pile) stay a click.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
@@ -98,9 +135,15 @@ export default function GameMat() {
     if (to) dispatch({ type: "MOVE", instanceId: e.active.id as string, to });
   };
 
-  const ctx = useMemo(() => ({ state, defs, dispatch, inspect: setInspected }), [state, defs]);
+  const viewer = currentActor(state);
+  const ctx = useMemo(
+    () => ({ state, defs, dispatch, viewer, inspect: setInspected }),
+    [state, defs, viewer],
+  );
 
-  const inspectedCard = inspected ? findCard(state, inspected)?.card : undefined;
+  // Never show a card the player at the device isn't allowed to see.
+  const found = inspected ? findCard(state, inspected)?.card : undefined;
+  const inspectedCard = found && isVisible(state, found, viewer) ? found : undefined;
   const draggingCard = dragging ? findCard(state, dragging)?.card : undefined;
   const draggingDef = draggingCard && defs.get(draggingCard.cardId);
 
@@ -122,6 +165,11 @@ export default function GameMat() {
               def={inspectedCard && defs.get(inspectedCard.cardId)}
               card={inspectedCard}
             />
+          </aside>
+
+          {/* Action log, on wide screens. */}
+          <aside className="absolute right-4 top-1/2 hidden w-64 -translate-y-1/2 xl:block">
+            <ActionLog />
           </aside>
 
           {loadError && (
@@ -164,7 +212,7 @@ export default function GameMat() {
               <CardSlot target={{ zone: "center", slot: "landscapeR" }} label="Landscape R" tone="center" />
             </div>
             <div style={at(ROW.center, COL.side)} className="flex justify-center">
-              <TurnPanel onNewGame={newGame} />
+              <TurnPanel onNewGame={newGame} onOpenData={() => setShowData(true)} />
             </div>
 
             {/* ---------- Player 1 (bottom) ---------- */}
@@ -177,6 +225,22 @@ export default function GameMat() {
             </div>
           </div>
         </main>
+
+        <HandoffCurtain />
+        {showData && (
+          <DataPanel
+            data={data}
+            onReload={async () => {
+              await reload();
+            }}
+            onStart={() => {
+              setShowData(false);
+              newGame();
+            }}
+            // Can't close the panel until there's a game to go back to.
+            onClose={state.phase === "loading" ? null : () => setShowData(false)}
+          />
+        )}
 
         {/* The card that follows the pointer while dragging. */}
         <DragOverlay dropAnimation={null}>
@@ -209,7 +273,7 @@ function PlayerSlots({ player, rows }: { player: PlayerId; rows: { front: number
   );
 }
 
-/** Piles sit on the outer row (beside the bench); counter and draw buttons sit nearer the center. */
+/** Piles sit on the outer row (beside the bench); the counter sits nearer the center. */
 function SidePanel({
   player,
   pilesRow,
@@ -223,42 +287,14 @@ function SidePanel({
   return (
     <>
       <div style={at(pilesRow, COL.side)} className="flex gap-3">
-        <PileZone player={player} zone="mainDeck" label="Main Deck" max={MAIN_DECK_SIZE} />
-        <PileZone player={player} zone="resourcePile" label="Resources" max={RESOURCE_PILE_SIZE} />
+        <PileZone player={player} zone="mainDeck" label="Main Deck" max={RULES.mainDeckSize} />
+        <PileZone player={player} zone="resourcePile" label="Resources" max={RULES.resourcePileSize} />
         <PileZone player={player} zone="graveyard" label="Graveyard" />
       </div>
       <div style={at(counterRow, COL.side)} className="flex items-center justify-center gap-2">
         <DefeatedCounter count={state.players[player].defeatedWizards} />
-        <DrawButtons player={player} />
       </div>
     </>
-  );
-}
-
-function DrawButtons({ player }: { player: PlayerId }) {
-  const { state, dispatch } = useGame();
-  const p = state.players[player];
-  const btn =
-    "rounded-md border border-white/20 bg-stone-800/80 px-2.5 py-1.5 text-xs font-semibold hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-40";
-  return (
-    <div className="flex flex-col gap-1.5">
-      <button
-        type="button"
-        className={btn}
-        disabled={p.mainDeck.length === 0}
-        onClick={() => dispatch({ type: "DRAW", player, pile: "mainDeck" })}
-      >
-        Draw card
-      </button>
-      <button
-        type="button"
-        className={btn}
-        disabled={p.resourcePile.length === 0}
-        onClick={() => dispatch({ type: "DRAW", player, pile: "resourcePile" })}
-      >
-        Draw resource
-      </button>
-    </div>
   );
 }
 

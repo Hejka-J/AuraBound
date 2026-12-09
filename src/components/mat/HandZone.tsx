@@ -10,9 +10,12 @@ import { useGame } from "./GameContext";
  * When the hand gets too wide, cards overlap instead of overflowing.
  */
 export default function HandZone({ player }: { player: PlayerId }) {
-  const { state } = useGame();
+  const { state, viewer } = useGame();
   const p = state.players[player];
-  const isActive = state.activePlayer === player;
+  const isActive =
+    state.phase === "setup" ? state.setup.placing === player : state.activePlayer === player;
+  // Hot-seat: a hand is face-up only for the player whose turn it is.
+  const hidden = viewer !== player;
 
   return (
     <DropZone target={{ zone: "hand", player }} className="h-full">
@@ -29,6 +32,9 @@ export default function HandZone({ player }: { player: PlayerId }) {
             <span className="text-[10px] uppercase tracking-wider text-emerald-50/50">
               Hand · {p.hand.length}
             </span>
+            {hidden && p.hand.length > 0 && (
+              <span className="text-[10px] italic text-white/35">hidden</span>
+            )}
           </div>
           <div className="flex min-w-0 flex-1 items-center">
             {p.hand.length === 0 && (
@@ -42,7 +48,7 @@ export default function HandZone({ player }: { player: PlayerId }) {
                 style={{ flexBasis: "calc(var(--hand-w) + 6px)", height: "var(--hand-h)" }}
               >
                 <div className="absolute left-0 top-0">
-                  <DraggableCard card={card} size="hand" />
+                  <DraggableCard card={card} size="hand" hidden={hidden} />
                 </div>
               </div>
             ))}

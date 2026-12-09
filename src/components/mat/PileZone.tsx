@@ -8,7 +8,8 @@ import { useGame } from "./GameContext";
 
 /**
  * A stack of cards beside the board.
- * - Main Deck / Resource Pile: face down. Click to draw; ⟳ shuffles.
+ * - Main Deck / Resource Pile: face down. Turn draws are automatic; on your
+ *   own turn you can also click to draw (for card effects) or ⟳ to shuffle.
  * - Graveyard: face up. The top card can be dragged back out.
  */
 export default function PileZone({
@@ -22,7 +23,9 @@ export default function PileZone({
   label: string;
   max?: number;
 }) {
-  const { state, dispatch } = useGame();
+  const { state, dispatch, viewer } = useGame();
+  // Manual draws and shuffles are for card effects, on your own turn only.
+  const canUse = viewer === player && state.phase === "playing";
   const cards = state.players[player][zone];
   const count = cards.length;
   const isDrawPile = zone === "mainDeck" || zone === "resourcePile";
@@ -63,11 +66,11 @@ export default function PileZone({
               </div>
             )}
 
-            {isDrawPile && count > 0 && (
+            {isDrawPile && canUse && count > 0 && (
               <button
                 type="button"
                 onClick={draw}
-                title={`Draw from ${label}`}
+                title={`Draw from ${label} (manual, for card effects)`}
                 className="absolute inset-0 z-10 flex cursor-pointer items-center justify-center rounded-lg opacity-0 transition group-hover:opacity-100"
               >
                 <span className="rounded bg-amber-400 px-2 py-0.5 text-xs font-bold text-stone-900 shadow">
@@ -81,7 +84,7 @@ export default function PileZone({
               {max !== undefined && <span className="text-[10px] text-white/50">/{max}</span>}
             </span>
 
-            {isDrawPile && count > 1 && (
+            {isDrawPile && canUse && count > 1 && (
               <button
                 type="button"
                 onClick={shuffle}

@@ -1,36 +1,46 @@
 # AuraBound — prototype
 
-A hot-seat (two players, one screen) prototype for testing AuraBound's mechanics.
+A hot-seat (two players, one screen) prototype for playtesting AuraBound.
+Live at https://aurabound.vercel.app — every push to this branch redeploys it.
 
-## Run it
+## Run it locally (optional)
 
 ```bash
 npm install
 npm run dev
 ```
 
-Then open http://localhost:3000.
+## Card data
+
+Open **Cards & decks** (under the turn panel) to upload CSVs exported from the card
+spreadsheet. Uploads are saved in that browser; anything not uploaded uses the sample
+files in `public/data/`.
+
+| File | Columns |
+| --- | --- |
+| Wizards | Card Name, Element, School, HP, Range, Evanish Cost (Aura), Attack Name, Attack Damage, Attack Aura Cost, Attack Description, Ability Name, Ability Cost, Ability Aura Cost, School Wisdom, Any Wisdom, Ability Description, Notes |
+| Spells, Artifacts, Realms, Landscapes | Card Name, Element, Aura Cost, School Wisdom, Any Wisdom, Description, Notes |
+| Curses | same, plus Disband Cost |
+| Player 1 / Player 2 deck | Card Name, Copies |
+
+Deck lists hold main cards and resources together. Resource names are `Aura`,
+`Colorless Wisdom`, or a school plus `Wisdom` (e.g. `Hexcraft Wisdom`).
+Column headers match regardless of case or spacing.
 
 ## Where things live
 
-- `public/cards.csv` — card data. Replace it with your spreadsheet export (same column names).
-- `src/game/` — card types, CSV loading, and the engine (`engine.ts`): every action
-  (draw, shuffle, move, end turn) and the rules for where a card may be dropped
-- `src/components/mat/` — the game mat: slots, piles, hands, defeated counter, turn panel
-- `src/components/cards/` — card faces, dragging, and the hover inspector
-
-## Card CSV columns
-
-`id, name, type, element, school, hp, range, evanish_cost, attack_name, attack_damage,
-attack_aura_cost, ability_name, ability_cost, ability_text, text, copies`
-
-- `type`: Wizard, Spell, Curse, Artifact, Realm, Landscape → Main Deck; Aura, Wisdom → Resource Pile
-- `copies`: how many of that card go in each player's deck or pile
-- Wisdom cards use `school`; leave it blank for colorless wisdom
+- `src/game/config.ts` — every rule number and open design decision
+- `src/game/cardData.ts` — CSV import and deck validation
+- `src/game/engine.ts` — the reducer: setup, turns, draws, moves, the action log
+- `src/components/mat/` — the game mat, turn panel, action log, pass-the-device screen
+- `src/components/cards/` — card faces, dragging, the hover inspector
+- `src/components/data/` — the Cards & decks panel
 
 ## Build log
 
-1. **Game mat** — board layout (bench, front line, center row), piles, hands,
-   Defeated Wizards counters, turn indicator with End turn.
-2. **Deck mechanic** — cards load from CSV; each player gets a shuffled 40-card deck and
-   20-card resource pile; draw and shuffle; drag cards between hand, board slots and graveyard.
+1. **Board layout** — bench, front line, center row, piles, hands, counters.
+2. **CSV import and deck validation** — six card files plus a deck list per player,
+   uploaded in the browser and checked against the deck rules.
+3. **Setup and turn flow** — Arena start, opening hands (6 + 2), no-wizard redraw,
+   face-down placement of 1–3 wizards with a simultaneous flip, automatic draws each
+   turn (first player skips theirs), hidden hands with a pass-the-device screen.

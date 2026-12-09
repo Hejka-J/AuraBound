@@ -26,8 +26,10 @@ export default function CardSlot({
   /** Tint for special slots (center row). */
   tone?: "default" | "center";
 }) {
-  const { state } = useGame();
+  const { state, viewer } = useGame();
   const card = slotCard(state, target);
+  // Face-down cards are visible only to their owner, and only on their own turn.
+  const hidden = !!card?.faceDown && card.owner !== viewer;
   const dims =
     size === "realm"
       ? { width: "var(--realm-w)", height: "var(--realm-h)" }
@@ -45,7 +47,7 @@ export default function CardSlot({
           style={dims}
         >
           {card ? (
-            <DraggableCard card={card} size={size === "realm" ? "realm" : "board"} />
+            <DraggableCard card={card} size={size === "realm" ? "realm" : "board"} hidden={hidden} />
           ) : (
             <span className="px-1 text-center text-[10px] font-medium uppercase tracking-wider text-emerald-50/45">
               {label}

@@ -18,6 +18,9 @@ export default function CardInspector({
   }
 
   const color = frameColor(def);
+  const wisdomNeeds = (school: number | undefined, any: number | undefined) =>
+    [school ? `${school} School Wisdom` : "", any ? `${any} Any Wisdom` : ""].filter(Boolean).join(" + ");
+
   return (
     <div
       className="overflow-hidden rounded-xl text-sm shadow-xl shadow-black/50"
@@ -38,7 +41,7 @@ export default function CardInspector({
           <div className="flex flex-wrap gap-1.5 text-xs">
             <Stat label="HP" value={def.hp} tone="text-rose-200" />
             <Stat label="Range" value={def.range} tone="text-sky-200" />
-            <Stat label="Evanish" value={def.evanishCost} tone="text-violet-200" />
+            <Stat label="Evanish" value={def.evanishCost !== undefined ? `${def.evanishCost} Aura` : undefined} tone="text-violet-200" />
           </div>
         )}
         {def.attack && (
@@ -47,19 +50,34 @@ export default function CardInspector({
               <span>⚔ {def.attack.name}</span>
               <span className="text-rose-200">{def.attack.damage}</span>
             </div>
-            <div className="text-xs text-amber-200/80">Cost: {def.attack.auraCost} Aura</div>
+            <div className="text-xs text-amber-200/80">Cost: {def.attack.auraCost}+ Aura</div>
+            {def.attack.description && (
+              <div className="mt-0.5 text-xs leading-snug text-white/80">{def.attack.description}</div>
+            )}
           </div>
         )}
         {def.ability && (
           <div>
             <div className="font-semibold">✧ {def.ability.name}</div>
-            <div className="text-xs text-amber-200/80">Cost: {def.ability.cost}</div>
-            <div className="mt-0.5 text-xs leading-snug text-white/80">{def.ability.text}</div>
+            <div className="text-xs text-amber-200/80">
+              Cost: {def.ability.auraCost} Aura
+              {wisdomNeeds(def.ability.schoolWisdom, def.ability.anyWisdom) &&
+                ` · needs ${wisdomNeeds(def.ability.schoolWisdom, def.ability.anyWisdom)}`}
+            </div>
+            <div className="mt-0.5 text-xs leading-snug text-white/80">{def.ability.description}</div>
           </div>
         )}
-        {def.text && <div className="text-xs leading-snug text-white/80">{def.text}</div>}
+        {def.type !== "Wizard" && def.auraCost !== undefined && (
+          <div className="text-xs text-amber-200/80">
+            Cost: {def.auraCost} Aura
+            {wisdomNeeds(def.schoolWisdom, def.anyWisdom) && ` · needs ${wisdomNeeds(def.schoolWisdom, def.anyWisdom)}`}
+            {def.disbandCost !== undefined && ` · Disband: ${def.disbandCost} Aura`}
+          </div>
+        )}
+        {def.description && <div className="text-xs leading-snug text-white/80">{def.description}</div>}
+        {def.notes && <div className="text-[11px] italic leading-snug text-white/45">{def.notes}</div>}
         <div className="border-t border-white/10 pt-1.5 text-[10px] text-white/40">
-          {card.owner === "p1" ? "Player 1" : "Player 2"}&apos;s card · {def.id}
+          {card.owner === "p1" ? "Player 1" : "Player 2"}&apos;s card
         </div>
       </div>
     </div>

@@ -1,10 +1,12 @@
-import { DEFEATS_TO_LOSE } from "@/game/constants";
+import { RULES } from "@/game/config";
+
+const DEFEATS_TO_LOSE = RULES.defeatsToWin;
 
 interface DefeatedCounterProps {
   count: number;
 }
 
-/** Five pips per player; the game ends when all five are filled. */
+/** One pip per defeated wizard; the opponent wins when all are filled. */
 export default function DefeatedCounter({ count }: DefeatedCounterProps) {
   return (
     <div className="flex flex-col items-center gap-1.5 rounded-lg bg-black/25 px-3 py-2">

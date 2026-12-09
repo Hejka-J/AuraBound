@@ -3,12 +3,14 @@
 import { createContext, useContext } from "react";
 import type { Dispatch } from "react";
 import type { GameAction } from "@/game/engine";
-import type { CardDef, GameState } from "@/game/types";
+import type { CardDef, GameState, PlayerId } from "@/game/types";
 
 interface GameContextValue {
   state: GameState;
   defs: Map<string, CardDef>;
   dispatch: Dispatch<GameAction>;
+  /** The player who may act right now (null while the pass-the-device screen is up). */
+  viewer: PlayerId | null;
   /** Show a card in the inspector panel (null clears it). */
   inspect: (instanceId: string | null) => void;
 }

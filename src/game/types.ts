@@ -3,46 +3,52 @@
 
 export type PlayerId = "p1" | "p2";
 
-/** Cards that make up the 40-card Main Deck. */
-export type MainCardType =
-  | "Wizard"
-  | "Spell"
-  | "Curse"
-  | "Artifact"
-  | "Realm"
-  | "Landscape";
+/** Cards that make up the 40-card Main Deck. Each has its own CSV file. */
+export type MainCardType = "Wizard" | "Spell" | "Curse" | "Artifact" | "Realm" | "Landscape";
 
-/** Cards that make up the 20-card Resource Pile. */
+/** Cards that make up the 20-card Resource Pile. Built in, not imported. */
 export type ResourceCardType = "Aura" | "Wisdom";
 
 export type CardType = MainCardType | ResourceCardType;
 
 export type Element = "Fire" | "Water" | "Earth" | "Wind" | "Aether";
 
-export type School =
-  | "Necromancy"
-  | "Hexcraft"
-  | "Warding"
-  | "Shifting"
-  | "Riftweaving";
+export type School = "Necromancy" | "Hexcraft" | "Warding" | "Shifting" | "Riftweaving";
 
-/** One row of the card spreadsheet: what a card *is*. */
+/** What a card *is*: one row of a card CSV. Cards are identified by name. */
 export interface CardDef {
   id: string;
   name: string;
   type: CardType;
   element?: Element;
-  /** Wizard school, or the school a Wisdom card is typed to (blank = colorless). */
+  /** Wizard school, or the school a Wisdom card is typed to (none = colorless). */
   school?: School;
+
+  // Wizards
   hp?: number;
   range?: number;
-  evanishCost?: string;
-  attack?: { name: string; damage: number; auraCost: number };
-  ability?: { name: string; cost: string; text: string };
-  /** Rules text for non-Wizard cards. */
-  text?: string;
-  /** How many copies go into each player's deck or resource pile. */
-  copies: number;
+  /** Aura a wizard must pay to move. */
+  evanishCost?: number;
+  attack?: { name: string; damage: number; auraCost: number; description: string };
+  ability?: {
+    name: string;
+    /** Cost as written on the card, for display. */
+    costText: string;
+    auraCost: number;
+    schoolWisdom: number;
+    anyWisdom: number;
+    description: string;
+  };
+
+  // Spells, curses, artifacts, realms, landscapes
+  auraCost?: number;
+  schoolWisdom?: number;
+  anyWisdom?: number;
+  /** Curses only: aura a wizard pays to remove it. */
+  disbandCost?: number;
+  description?: string;
+
+  notes?: string;
 }
 
 /** One physical copy of a card in play. */
@@ -51,8 +57,10 @@ export interface CardInstance {
   instanceId: string;
   /** Points to the card's CardDef. */
   cardId: string;
-  /** Whose deck it came from; it goes back to this player's graveyard. */
+  /** Whose deck it came from; it goes back to this player's zones. */
   owner: PlayerId;
+  /** Placed face down during setup, until both players flip. */
+  faceDown?: boolean;
 }
 
 /** A board slot holds at most one card. */
@@ -85,9 +93,37 @@ export interface PlayerState {
   defeatedWizards: number;
 }
 
+export type Phase = "loading" | "setup" | "playing" | "gameOver";
+
+export interface LogEntry {
+  id: number;
+  turn: number;
+  player?: PlayerId;
+  /** auto = the game did it; manual = a player used a helper control. */
+  kind: "system" | "auto" | "action" | "manual";
+  text: string;
+}
+
 export interface GameState {
+  phase: Phase;
   players: Record<PlayerId, PlayerState>;
   center: Record<CenterSlot, Slot>;
+  firstPlayer: PlayerId;
   activePlayer: PlayerId;
+  /** Counts each player's turn: turn 1 is the first player's first turn. */
   turnNumber: number;
+  setup: {
+    /** Whose turn it is to place starting wizards. */
+    placing: PlayerId;
+    ready: Record<PlayerId, boolean>;
+  };
+  /** When set, the screen is covered until this player confirms they have the device. */
+  handoff: PlayerId | null;
+  log: LogEntry[];
+}
+
+/** A player's validated deck: card names in deck order, ready to be shuffled. */
+export interface DeckList {
+  main: string[];
+  resources: string[];
 }

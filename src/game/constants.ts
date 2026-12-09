@@ -1,8 +1,6 @@
 import type { CardType, Element, School } from "./types";
 
-export const MAIN_DECK_SIZE = 40;
-export const RESOURCE_PILE_SIZE = 20;
-export const DEFEATS_TO_LOSE = 5;
+// Visual constants. Rule numbers live in config.ts.
 
 /** Card frame color per element. */
 export const ELEMENT_COLORS: Record<Element, string> = {
