@@ -133,7 +133,15 @@ export interface GameState {
   };
   /** When set, the screen is covered until this player confirms they have the device. */
   handoff: PlayerId | null;
+  /** The cards drawn automatically at the start of the current turn (for the draw animation). */
+  lastDraw: TurnDraw | null;
   log: LogEntry[];
+}
+
+export interface TurnDraw {
+  turn: number;
+  player: PlayerId;
+  cards: { instanceId: string; cardId: string; pile: PileZone }[];
 }
 
 /** A player's validated deck: card names in deck order, ready to be shuffled. */

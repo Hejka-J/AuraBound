@@ -23,7 +23,6 @@ export type GameAction =
   | { type: "NEW_GAME"; decks: Record<PlayerId, DeckList>; seed: number }
   | { type: "CONFIRM_HANDOFF" }
   | { type: "SETUP_READY"; player: PlayerId }
-  | { type: "DRAW"; player: PlayerId; pile: PileZone }
   | { type: "SHUFFLE"; player: PlayerId; pile: PileZone; seed: number }
   /** Any drag or click that moves a card. `seed` shuffles spent aura back into the pile. */
   | { type: "MOVE"; instanceId: string; to: ZoneRef; seed: number }
@@ -88,6 +87,7 @@ export function createEmptyState(): GameState {
     turnNumber: 0,
     setup: { placing: "p1", ready: { p1: false, p2: false } },
     handoff: null,
+    lastDraw: null,
     log: [],
   };
 }
@@ -101,11 +101,11 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const isWizard = (defs: Defs, c: CardInstance) => defs.get(c.cardId)?.type === "Wizard";
 
 /** Moves the top `n` cards of a pile into the hand. Returns how many were actually drawn. */
-function drawCards(state: GameState, player: PlayerId, pile: PileZone, n: number): number {
+function drawCards(state: GameState, player: PlayerId, pile: PileZone, n: number): CardInstance[] {
   const p = state.players[player];
   const drawn = p[pile].splice(0, n);
   p.hand.push(...drawn);
-  return drawn.length;
+  return drawn;
 }
 
 /**
@@ -214,12 +214,23 @@ function startTurn(state: GameState) {
   const name = nameOf(state, pid);
   log(state, "system", `— Turn ${state.turnNumber}: ${name} —`, pid);
 
+  state.lastDraw = null;
   if (state.turnNumber === 1 && RULES.firstPlayerSkipsFirstDraw) {
     const noAttack = RULES.firstPlayerCannotAttackTurnOne ? " and can't attack this turn" : "";
     log(state, "auto", `${name} goes first: skips their first draw${noAttack}.`, pid);
   } else {
-    const main = drawCards(state, pid, "mainDeck", RULES.drawMainPerTurn);
-    const res = drawCards(state, pid, "resourcePile", RULES.drawResourcePerTurn);
+    const mainCards = drawCards(state, pid, "mainDeck", RULES.drawMainPerTurn);
+    const resCards = drawCards(state, pid, "resourcePile", RULES.drawResourcePerTurn);
+    const main = mainCards.length;
+    const res = resCards.length;
+    state.lastDraw = {
+      turn: state.turnNumber,
+      player: pid,
+      cards: [
+        ...mainCards.map((c) => ({ instanceId: c.instanceId, cardId: c.cardId, pile: "mainDeck" as const })),
+        ...resCards.map((c) => ({ instanceId: c.instanceId, cardId: c.cardId, pile: "resourcePile" as const })),
+      ],
+    };
     log(state, "auto", `${name} draws ${plural(main, "card")} and ${plural(res, "resource")}.`, pid);
     if (main < RULES.drawMainPerTurn) log(state, "auto", `${name}'s Main Deck is empty — draw skipped.`, pid);
     if (res < RULES.drawResourcePerTurn) log(state, "auto", `${name}'s Resource Pile is empty — draw skipped.`, pid);
@@ -484,17 +495,6 @@ export function gameReducer(state: GameState, action: GameAction, defs: Defs): G
       if (n < RULES.minStartingWizards || n > RULES.maxStartingWizards) return state;
       const next = structuredClone(state);
       setupReady(next, action.player, defs);
-      return next;
-    }
-
-    case "DRAW": {
-      // A manual draw, for card effects. The automatic turn draws happen in startTurn.
-      if (state.phase !== "playing" || currentActor(state) !== action.player) return state;
-      if (state.players[action.player][action.pile].length === 0) return state;
-      const next = structuredClone(state);
-      drawCards(next, action.player, action.pile, 1);
-      const what = action.pile === "mainDeck" ? "a card" : "a resource";
-      log(next, "manual", `${nameOf(next, action.player)} draws ${what} (manual).`, action.player);
       return next;
     }
 

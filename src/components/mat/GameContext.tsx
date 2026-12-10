@@ -23,6 +23,8 @@ interface GameContextValue {
   select: (instanceId: string | null) => void;
   /** Slot highlights for the selected wizard, keyed by zoneKey(). */
   highlights: Map<string, Highlight>;
+  /** Drawn cards still flying to the hand: the hand keeps their spot empty. */
+  arriving: Set<string>;
 }
 
 export const GameContext = createContext<GameContextValue | null>(null);

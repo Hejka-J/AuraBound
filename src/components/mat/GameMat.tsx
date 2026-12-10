@@ -24,6 +24,7 @@ import type { GameAction } from "@/game/engine";
 import type { CardDef, CardInstance, GameState, PlayerId, ZoneRef } from "@/game/types";
 import ActionLog from "./ActionLog";
 import CardSlot from "./CardSlot";
+import DrawAnimation from "./DrawAnimation";
 import DefeatedCounter from "./DefeatedCounter";
 import { zoneKey } from "./DropZone";
 import { GameContext, useGame } from "./GameContext";
@@ -61,6 +62,7 @@ const at = (row: number | string, col: number | string): CSSProperties => ({
 });
 
 const EMPTY_POOL = new Map<string, CardDef>();
+const NONE = new Set<string>();
 
 /**
  * Where the selected wizard could Evanish to (its own empty slots in range)
@@ -108,6 +110,10 @@ export default function GameMat() {
   const [inspected, setInspected] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  // The start-of-turn draw animation: which turn's draw has been shown, and
+  // which of its cards have already landed in the hand.
+  const [shownDraw, setShownDraw] = useState<string | null>(null);
+  const [landed, setLanded] = useState<string[]>([]);
 
   // The reducer needs the card list to check drop rules.
   const reducer = useCallback(
@@ -152,6 +158,9 @@ export default function GameMat() {
       return;
     }
     setInspected(null);
+    setSelected(null);
+    setShownDraw(null);
+    setLanded([]);
     dispatch({ type: "NEW_GAME", decks: { p1, p2 }, seed: Math.random() });
   };
 
@@ -180,6 +189,19 @@ export default function GameMat() {
   }, []);
 
   const viewer = currentActor(state);
+
+  // Play the draw once the drawing player has the device (never to the opponent).
+  const draw = state.lastDraw;
+  const drawKey = draw ? `${draw.turn}:${draw.player}` : null;
+  const playDraw = !!draw && draw.cards.length > 0 && viewer === draw.player && drawKey !== shownDraw;
+  const arriving = useMemo(
+    () =>
+      playDraw && draw
+        ? new Set(draw.cards.map((c) => c.instanceId).filter((id) => !landed.includes(id)))
+        : NONE,
+    [playDraw, draw, landed],
+  );
+
   // The selection only counts while a hand-off isn't hiding the table.
   const activeSelection = viewer ? selected : null;
   const highlights = useMemo(
@@ -196,8 +218,9 @@ export default function GameMat() {
       selected: activeSelection,
       select: setSelected,
       highlights,
+      arriving,
     }),
-    [state, defs, viewer, activeSelection, highlights],
+    [state, defs, viewer, activeSelection, highlights, arriving],
   );
 
   // Never show a card the player at the device isn't allowed to see.
@@ -290,6 +313,18 @@ export default function GameMat() {
         </main>
 
         <HandoffCurtain />
+        {playDraw && draw && (
+          <DrawAnimation
+            key={drawKey}
+            draw={draw}
+            defs={defs}
+            onLand={(id) => setLanded((l) => [...l, id])}
+            onDone={() => {
+              setShownDraw(drawKey);
+              setLanded([]);
+            }}
+          />
+        )}
         {showData && (
           <DataPanel
             data={data}

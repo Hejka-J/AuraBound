@@ -8,8 +8,8 @@ import { useGame } from "./GameContext";
 
 /**
  * A stack of cards beside the board.
- * - Main Deck / Resource Pile: face down. Turn draws are automatic; on your
- *   own turn you can also click to draw (for card effects) or ⟳ to shuffle.
+ * - Main Deck / Resource Pile: face down. Drawing is automatic (one of each
+ *   at the start of your turn); on your own turn you can ⟳ shuffle.
  * - Graveyard: face up. The top card can be dragged back out.
  */
 export default function PileZone({
@@ -24,7 +24,7 @@ export default function PileZone({
   max?: number;
 }) {
   const { state, dispatch, viewer } = useGame();
-  // Manual draws and shuffles are for card effects, on your own turn only.
+  // Shuffling is for card effects, on your own turn only.
   const canUse = viewer === player && state.phase === "playing";
   const cards = state.players[player][zone];
   const count = cards.length;
@@ -33,7 +33,6 @@ export default function PileZone({
   // Draw a few offset layers so a pile looks thicker as it fills up.
   const layers = count > 0 ? Math.min(3, Math.ceil(count / 10)) : 0;
 
-  const draw = () => isDrawPile && dispatch({ type: "DRAW", player, pile: zone });
   const shuffle = () =>
     isDrawPile && dispatch({ type: "SHUFFLE", player, pile: zone, seed: Math.random() });
 
@@ -42,6 +41,7 @@ export default function PileZone({
       <DropZone target={{ zone, player }}>
         {(drop) => (
           <div
+            data-pile={`${player}:${zone}`}
             className={`group relative rounded-lg transition ${DROP_RING[drop]}`}
             style={{ width: "var(--card-w)", height: "var(--card-h)" }}
           >
@@ -64,19 +64,6 @@ export default function PileZone({
               <div className="absolute inset-0">
                 <DraggableCard key={top.instanceId} card={top} />
               </div>
-            )}
-
-            {isDrawPile && canUse && count > 0 && (
-              <button
-                type="button"
-                onClick={draw}
-                title={`Draw from ${label} (manual, for card effects)`}
-                className="absolute inset-0 z-10 flex cursor-pointer items-center justify-center rounded-lg opacity-0 transition group-hover:opacity-100"
-              >
-                <span className="rounded bg-amber-400 px-2 py-0.5 text-xs font-bold text-stone-900 shadow">
-                  Draw
-                </span>
-              </button>
             )}
 
             <span className="pointer-events-none absolute bottom-1 left-1/2 z-20 -translate-x-1/2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-semibold tabular-nums">
